@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\LeaveRequest;
 use App\Models\PayrollPeriod;
+use App\Models\Schedule;
 use App\Models\User;
 use App\Services\PayrollCalculator;
 use Carbon\Carbon;
@@ -91,7 +92,7 @@ class CafeWorkflowTest extends TestCase
         $response->assertRedirect();
         $this->assertSame('approved', $leave->fresh()->status);
         $this->assertTrue(
-            \App\Models\Schedule::where('employee_id', $leave->employee_id)
+            Schedule::where('employee_id', $leave->employee_id)
                 ->whereDate('date', $leave->start_date->toDateString())
                 ->where('status', 'leave')
                 ->exists()

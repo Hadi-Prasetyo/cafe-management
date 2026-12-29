@@ -95,22 +95,30 @@ class AttendanceService
 
         $photoPath = $this->storeAttendancePhoto($photoDataUrl, $employee->id, 'in', $now, $lat, $lng);
 
-        return Attendance::updateOrCreate(
-            ['employee_id' => $employee->id, 'date' => $today],
-            [
-                'schedule_id' => $schedule?->id,
-                'check_in_at' => $now,
-                'check_in_lat' => $lat,
-                'check_in_lng' => $lng,
-                'check_in_accuracy' => $accuracy,
-                'check_in_distance_m' => $distance,
-                'check_in_photo' => $photoPath,
-                'late_minutes' => $lateMinutes,
-                'status' => $status,
-                'is_flagged' => $isFlagged,
-                'flag_reason' => $flagReason,
-            ]
-        );
+        $payload = [
+            'schedule_id' => $schedule?->id,
+            'check_in_at' => $now,
+            'check_in_lat' => $lat,
+            'check_in_lng' => $lng,
+            'check_in_accuracy' => $accuracy,
+            'check_in_distance_m' => $distance,
+            'check_in_photo' => $photoPath,
+            'late_minutes' => $lateMinutes,
+            'status' => $status,
+            'is_flagged' => $isFlagged,
+            'flag_reason' => $flagReason,
+        ];
+
+        if ($existing) {
+            $existing->update($payload);
+
+            return $existing->fresh();
+        }
+
+        return Attendance::create($payload + [
+            'employee_id' => $employee->id,
+            'date' => $today,
+        ]);
     }
 
     public function checkOut(

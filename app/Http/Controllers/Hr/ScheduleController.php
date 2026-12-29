@@ -86,10 +86,15 @@ class ScheduleController extends Controller
             $data['shift_id'] = null;
         }
 
-        Schedule::updateOrCreate(
-            ['employee_id' => $data['employee_id'], 'date' => $data['date']],
-            ['shift_id' => $data['shift_id'], 'status' => $data['status']]
-        );
+        $existing = Schedule::where('employee_id', $data['employee_id'])
+            ->whereDate('date', $data['date'])
+            ->first();
+
+        if ($existing) {
+            $existing->update(['shift_id' => $data['shift_id'], 'status' => $data['status']]);
+        } else {
+            Schedule::create($data);
+        }
 
         return back()->with('success', 'Jadwal shift diperbarui.');
     }
@@ -111,11 +116,11 @@ class ScheduleController extends Controller
         $copied = 0;
         foreach ($prevSchedules as $ps) {
             $newDate = $ps->date->copy()->addWeek()->toDateString();
-            Schedule::firstOrCreate(
-                ['employee_id' => $ps->employee_id, 'date' => $newDate],
-                ['shift_id' => $ps->shift_id, 'status' => 'scheduled']
-            );
-            $copied++;
+            $exists = Schedule::where('employee_id', $ps->employee_id)->whereDate('date', $newDate)->exists();
+            if (! $exists) {
+                Schedule::create(['employee_id' => $ps->employee_id, 'date' => $newDate, 'shift_id' => $ps->shift_id, 'status' => 'scheduled']);
+                $copied++;
+            }
         }
 
         return back()->with('success', "Berhasil menyalin {$copied} jadwal dari minggu sebelumnya.");
@@ -130,8 +135,10 @@ class ScheduleController extends Controller
 
         $data = $request->validate([
             'requester_schedule_id' => ['required', 'exists:schedules,id'],
-            'target_id' => ['required', 'exists:employees,id', 'different:requester_id'],
+            'target_id' => ['required', 'exists:employees,id', 'not_in:'.$employee->id],
             'reason' => ['required', 'string', 'max:500'],
+        ], [
+            'target_id.not_in' => 'Tidak dapat mengajukan tukar shift dengan diri sendiri.',
         ]);
 
         $reqSchedule = Schedule::where('id', $data['requester_schedule_id'])

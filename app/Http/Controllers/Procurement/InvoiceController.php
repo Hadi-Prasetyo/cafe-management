@@ -72,6 +72,10 @@ class InvoiceController extends Controller
 
     public function pay(Request $request, Invoice $invoice): RedirectResponse
     {
+        if ($invoice->status === 'paid') {
+            return back()->with('error', 'Invoice ini sudah lunas.');
+        }
+
         $data = $request->validate([
             'amount' => ['required', 'numeric', 'gt:0'],
             'paid_at' => ['required', 'date'],
@@ -79,6 +83,10 @@ class InvoiceController extends Controller
             'note' => ['nullable', 'string', 'max:500'],
             'proof' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
         ]);
+
+        if ((float) $data['amount'] > $invoice->remainingAmount()) {
+            return back()->with('error', 'Nominal pembayaran melebihi sisa tagihan invoice.');
+        }
 
         DB::transaction(function () use ($invoice, $data, $request) {
             $proofPath = null;

@@ -35,7 +35,12 @@ class StockService
                 default => throw new RuntimeException("Tipe mutasi stok tidak dikenal: {$type}"),
             };
 
-            $after = max(0, round($before + $delta, 3));
+            $after = round($before + $delta, 3);
+            if ($after < 0) {
+                throw new RuntimeException(
+                    "Stok {$lockedItem->name} tidak mencukupi (tersedia {$before}, diminta ".abs($delta).').'
+                );
+            }
 
             $avgCost = (float) $lockedItem->avg_cost;
             if ($type === 'in' && $delta > 0 && $unitCost > 0) {
@@ -89,6 +94,13 @@ class StockService
                 $qtyNow = (float) ($receivedQuantities[$poItem->id] ?? 0);
                 if ($qtyNow <= 0) {
                     continue;
+                }
+
+                $remaining = round((float) $poItem->qty_ordered - (float) $poItem->qty_received, 3);
+                if ($qtyNow > $remaining) {
+                    throw new RuntimeException(
+                        "Jumlah diterima untuk {$poItem->item->name} ({$qtyNow}) melebihi sisa pesanan ({$remaining})."
+                    );
                 }
 
                 $anyReceived = true;

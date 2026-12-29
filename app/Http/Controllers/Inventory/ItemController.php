@@ -78,14 +78,18 @@ class ItemController extends Controller
             'note' => ['nullable', 'string', 'max:500'],
         ]);
 
-        $stockService->recordMovement(
-            item: $item,
-            type: $data['type'],
-            qty: (float) $data['qty'],
-            unitCost: (float) ($data['unit_cost'] ?? 0),
-            note: $data['note'] ?? null,
-            userId: Auth::id(),
-        );
+        try {
+            $stockService->recordMovement(
+                item: $item,
+                type: $data['type'],
+                qty: (float) $data['qty'],
+                unitCost: (float) ($data['unit_cost'] ?? 0),
+                note: $data['note'] ?? null,
+                userId: Auth::id(),
+            );
+        } catch (\RuntimeException $e) {
+            return back()->with('error', $e->getMessage());
+        }
 
         return back()->with('success', "Mutasi stok {$item->name} berhasil dicatat.");
     }

@@ -4,14 +4,12 @@ namespace Tests\Unit;
 
 use App\Models\CashAdvance;
 use App\Models\Employee;
-use App\Models\Item;
 use App\Models\PayrollPeriod;
 use App\Models\PurchaseOrder;
 use App\Models\Schedule;
 use App\Models\Shift;
 use App\Models\User;
 use App\Services\AttendanceService;
-use App\Services\CashAdvanceService;
 use App\Services\KpiService;
 use App\Services\PayrollCalculator;
 use App\Services\StockService;

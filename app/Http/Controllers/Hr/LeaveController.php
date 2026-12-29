@@ -117,15 +117,25 @@ class LeaveController extends Controller
                 };
 
                 foreach (CarbonPeriod::create($leaveRequest->start_date, $leaveRequest->end_date) as $date) {
-                    Schedule::updateOrCreate(
-                        ['employee_id' => $leaveRequest->employee_id, 'date' => $date->toDateString()],
-                        ['status' => 'leave', 'note' => $leaveRequest->leaveType->name]
-                    );
+                    $dateStr = $date->toDateString();
 
-                    Attendance::updateOrCreate(
-                        ['employee_id' => $leaveRequest->employee_id, 'date' => $date->toDateString()],
-                        ['status' => $attStatus, 'note' => $leaveRequest->leaveType->name.': '.$leaveRequest->reason]
-                    );
+                    $sched = Schedule::where('employee_id', $leaveRequest->employee_id)
+                        ->whereDate('date', $dateStr)
+                        ->first();
+                    if ($sched) {
+                        $sched->update(['status' => 'leave', 'note' => $leaveRequest->leaveType->name]);
+                    } else {
+                        Schedule::create(['employee_id' => $leaveRequest->employee_id, 'date' => $dateStr, 'status' => 'leave', 'note' => $leaveRequest->leaveType->name]);
+                    }
+
+                    $att = Attendance::where('employee_id', $leaveRequest->employee_id)
+                        ->whereDate('date', $dateStr)
+                        ->first();
+                    if ($att) {
+                        $att->update(['status' => $attStatus, 'note' => $leaveRequest->leaveType->name.': '.$leaveRequest->reason]);
+                    } else {
+                        Attendance::create(['employee_id' => $leaveRequest->employee_id, 'date' => $dateStr, 'status' => $attStatus, 'note' => $leaveRequest->leaveType->name.': '.$leaveRequest->reason]);
+                    }
                 }
             }
         });
